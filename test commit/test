@@ -1,0 +1,75 @@
+class SortedArrayDictionary:
+    """Mảng sắp xếp theo khóa chữ thường + tìm kiếm nhị phân tự cài đặt."""
+
+    def __init__(self, items: list[tuple[str, str]] | None = None):
+        """
+        items: danh sách các cặp (word, meaning).
+        Mỗi phần tử lưu dạng dict/object nhẹ: {'key': ..., 'word': ..., 'meaning': ...}
+        """
+        self.items: list[dict] = []
+        if items:
+            self.build_from_list(items)
+
+    def _merge_sort(self, arr: list[dict]) -> list[dict]:
+        """Tự cài đặt Merge Sort theo khóa 'key' (không phân biệt hoa/thường)."""
+        if len(arr) <= 1:
+            return arr[:]
+        mid = len(arr) // 2
+        left = self._merge_sort(arr[:mid])
+        right = self._merge_sort(arr[mid:])
+        return self._merge(left, right)
+
+    def _merge(self, left: list[dict], right: list[dict]) -> list[dict]:
+        merged = []
+        i = 0
+        j = 0
+        while i < len(left) and j < len(right):
+            if left[i]["key"] <= right[j]["key"]:
+                merged.append(left[i])
+                i += 1
+            else:
+                merged.append(right[j])
+                j += 1
+        while i < len(left):
+            merged.append(left[i])
+            i += 1
+        while j < len(right):
+            merged.append(right[j])
+            j += 1
+        return merged
+
+    def build_from_list(self, pairs: list[tuple[str, str]]) -> None:
+        """Xây dựng mảng đã sắp xếp từ danh sách (word, meaning)."""
+        raw = []
+        for word, meaning in pairs:
+            w = word.strip()
+            if not w:
+                continue
+            raw.append({
+                "key": w.lower(),
+                "word": w,
+                "meaning": meaning.strip()
+            })
+        self.items = self._merge_sort(raw)
+
+    def binary_search(self, target_word: str) -> tuple[int, dict | None]:
+        """
+        Tìm kiếm nhị phân tự cài đặt (không phân biệt hoa/thường).
+        Trả về (chỉ_số, phần_tử) hoặc (-1, None) nếu không thấy.
+        """
+        target = target_word.strip().lower()
+        low = 0
+        high = len(self.items) - 1
+
+        while low <= high:
+            mid = low + (high - low) // 2
+            mid_key = self.items[mid]["key"]
+
+            if mid_key == target:
+                return mid, self.items[mid]
+            elif mid_key < target:
+                low = mid + 1
+            else:
+                high = mid - 1
+
+        return -1, None
